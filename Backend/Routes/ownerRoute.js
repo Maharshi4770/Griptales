@@ -8,52 +8,45 @@ const { ownerMiddleware } = require('../middlewares/ownerMiddleware');
 
 const ownerRouter = Router();
 
-ownerRouter.post("/signup", async (req, res) => {
-    const { email, full_Name, password, picture } = req.body;
-
-    const hashedPassword = await bcrypt.hash(password, 5);
-
-    await ownerModel.create({
-        email,
-        full_Name,
-        password: hashedPassword,
-        picture
-    })
-
-    res.status(201).json({
-        msg: 'SignUp Successfull'
-    })
-})
-
 ownerRouter.post("/signin", async (req, res) => {
+  try {
     const { email, password } = req.body;
 
-    const user = await ownerModel.findOne({
-        email: email
-    })
+    // 1️⃣ Check if user already exists
+    const existingUser = await ownerModel.findOne({ email });
 
-    if (!user) {
-        res.json({
-            msg: 'User is not availabale'
-        });
-        return;
+    if (existingUser) {
+      return res.status(409).json({
+        msg: "Email already registered. Please login."
+      });
     }
 
-    const passwordmatch = await bcrypt.compare(password, user.password);
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-    if (passwordmatch) {
-        const token = jwt.sign({
-            id: user._id
-        }, JWT_OWNER_SECRET)
-        res.json({
-            token: token
-        })
-    } else {
-        res.json({
-            msg: 'Invalid login credentials'
-        })
-    }
-})
+    const user = await ownerModel.create({
+      email,
+      password: hashedPassword
+    });
+
+    const token = jwt.sign(
+      { id: user._id },
+      JWT_OWNER_SECRET,
+      { expiresIn: "7d" }
+    );
+
+    res.status(201).json({
+      token,
+      msg: "User created successfully"
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      msg: "Server error"
+    });
+  }
+});
+
 
 ownerRouter.get("/products", ownerMiddleware, async function(req, res){
     const ownerId = req.ownerId;

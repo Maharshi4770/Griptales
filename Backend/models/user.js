@@ -5,9 +5,11 @@ const ObjectId = mongoose.Types.ObjectId;
 const userScehma = new Schema({
     email: {
         type: String,
-        unique: true
+        unique: true,
+        require: true
     },
-    fullName: String,
+    fullName: {type: String,
+        require: true},
     password: String,
     cart: [
         {

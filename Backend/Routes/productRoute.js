@@ -72,6 +72,26 @@ productRouter.put("/:id", ownerMiddleware, upload.single("image"), async (req, r
     res.json({ msg: 'Update Successful' });
 });
 
+productRouter.get("/:id", ownerMiddleware, async (req, res) => {
+  const ownerId = req.ownerId;
+  const productId = req.params.id;
+
+  const product = await productModel.findOne({
+    _id: productId,
+    ownerId: ownerId,
+  });
+
+  if (!product) {
+    return res.status(404).json({
+      msg: "Product not found or not authorized",
+    });
+  }
+
+  res.json({ product });
+});
+
+
+
 productRouter.delete("/:id", ownerMiddleware, async function(req, res){
     const ownerId = req.ownerId;
     const productId = req.params.id;

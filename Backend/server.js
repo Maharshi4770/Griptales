@@ -2,10 +2,18 @@ require('dotenv').config();
 
 const express = require('express');
 const { default: mongoose } = require('mongoose');
+const cors = require('cors');
 
 
 const app = express();
 const dbgr = require('debug')("development: server")
+
+app.use(cors({
+  origin: "http://localhost:5173",
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+  allowedHeaders: ["Content-Type", "token"],
+  credentials: true
+}));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

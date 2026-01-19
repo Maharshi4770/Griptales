@@ -4,9 +4,9 @@ const Schema = mongoose.Schema;
 // const ObjectId = mongoose.Types.ObjectId;
 
 const ownerScehma = new Schema({
-    email: String,
+    email: {type: String, required: true},
     full_Name: String,
-    password: String,
+    password: {type: String, required: true},
     gstin: String,
     picture: String
 })

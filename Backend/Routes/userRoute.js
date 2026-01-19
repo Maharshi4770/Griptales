@@ -39,65 +39,81 @@ userRouter.post("/signup", async function (req, res) {
 
 
 userRouter.post("/signin", async function (req, res) {
-    const { email, password } = req.body;
+  const { email, password } = req.body;
 
-    const user = await userModel.findOne({ email });
+  const user = await userModel.findOne({ email }) ;
 
-    if (!user) {
-        res.json({
-            msg: 'User is not avaialable'
-        })
-        return;
+  if (!user) {
+    return res.status(404).json({
+      msg: "User not available"
+    });
+  }
+
+  const passwordMatch = await bcrypt.compare(password, user.password);
+
+  if (!passwordMatch) {
+    return res.status(401).json({
+      msg: "Invalid login credentials"
+    });
+  }
+
+  const token = jwt.sign(
+    { id: user._id },
+    JWT_USER_SECRET
+  );
+
+  res.status(200).json({
+    msg: "Login successful",
+    token,
+    user: {
+      id: user._id,
+      fullName: user.fullName,
+      email: user.email
     }
+  });
+});
 
-    const passwordMatch = await bcrypt.compare(password, user.password);
+userRouter.post("/logout", function (req, res) {
+  // JWT logout is handled on frontend
+  res.status(200).json({
+    msg: "Logout successful"
+  });
+});
 
-    if (passwordMatch) {
-        const token = jwt.sign({
-            id: user._id
-        }, JWT_USER_SECRET)
 
-        res.json({
-            token: token
-        })
-    } else {
-        res.status(201).json({
-            msg: 'Invalid login credentials'
-        })
-    }
-
-})
-
-userRouter.post("/cart/:productId", userMiddleware, async function (req, res) {
+userRouter.post("/cart/:productId", userMiddleware, async (req, res) => {
+  try {
     const userId = req.userId;
     const productId = req.params.productId;
 
     const user = await userModel.findById(userId);
 
     if (!user) {
-        return res.status(404).json({ msg: "User not found" });
+      return res.status(404).json({ msg: "User not found" });
     }
 
     const cartItem = user.cart.find(
-        item => item.productId.toString() === productId
+      item => item.productId.toString() === productId
     );
 
     if (cartItem) {
-        cartItem.quantity += 1;
+      cartItem.quantity += 1;
     } else {
-        user.cart.push({
-            productId,
-            quantity: 1
-        });
+      user.cart.push({ productId, quantity: 1 });
     }
 
     await user.save();
 
     res.json({
-        msg: "Cart updated successfully",
-        cart: user.cart
+      msg: "Cart updated successfully",
+      cart: user.cart
     });
+  } catch (err) {
+    console.error("ADD TO CART ERROR 👉", err);
+    res.status(500).json({ msg: "Internal server error" });
+  }
 });
+
 
 userRouter.get("/cart", userMiddleware, async (req, res) => {
     const userId = req.userId;
@@ -129,7 +145,7 @@ userRouter.delete("/cart/:productId", userMiddleware, async (req, res) => {
     const userId = req.userId;
     const productId = req.params.productId;
 
-    const user = await userModel.find(userId);
+    const user = await userModel.findById(userId);
 
     if (!user) {
         return res.status(404).json({ msg: "User not found" });
